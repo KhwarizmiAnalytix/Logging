@@ -59,17 +59,13 @@ function(xsigma_configure_sanitizer module_name)
   )
 
   if(_is_clang)
-    # Generate the suppression list once (idempotent across multiple module
-    # calls)
-    if(NOT _xsigma_sanitizer_blacklist_configured)
-      configure_file(
-        "${PROJECT_SOURCE_DIR}/Scripts/suppressions/sanitizer_ignore.txt.in"
-        "${PROJECT_BINARY_DIR}/sanitizer_ignore.txt" @ONLY
-      )
-      set(_xsigma_sanitizer_blacklist_configured TRUE
-          CACHE INTERNAL "Sanitizer blacklist already configured"
-      )
-    endif()
+    # Written on every call, into this project's own binary dir: a cache flag
+    # here would outlive reconfigures and be shared by nested projects, which
+    # then reference an ignore list that was never written for them.
+    configure_file(
+      "${PROJECT_SOURCE_DIR}/Scripts/suppressions/sanitizer_ignore.txt.in"
+      "${PROJECT_BINARY_DIR}/sanitizer_ignore.txt" @ONLY
+    )
     list(APPEND _san_compile_flags
          "-fsanitize-blacklist=${PROJECT_BINARY_DIR}/sanitizer_ignore.txt"
     )
@@ -89,7 +85,8 @@ function(xsigma_configure_sanitizer module_name)
 
   # GTest is configured before library modules. If it was compiled with
   # -fsanitize, dependents (e.g. ModelsCxxTests) must also link the runtime.
-  if(NOT _xsigma_sanitizer_gtest_link_propagated)
+  get_property(_gtest_done GLOBAL PROPERTY _xsigma_sanitizer_gtest_link_propagated)
+  if(NOT _gtest_done)
     foreach(_gtest_tgt IN ITEMS gtest gtest_main GTest::gtest GTest::gtest_main
                                 Gtest::gtest Gtest::gtest_main
     )
@@ -104,8 +101,6 @@ function(xsigma_configure_sanitizer module_name)
         endif()
       endif()
     endforeach()
-    set(_xsigma_sanitizer_gtest_link_propagated TRUE
-        CACHE INTERNAL "Sanitizer link flags already attached to GTest"
-    )
+    set_property(GLOBAL PROPERTY _xsigma_sanitizer_gtest_link_propagated TRUE)
   endif()
 endfunction()
