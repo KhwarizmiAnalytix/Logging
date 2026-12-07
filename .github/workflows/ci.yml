@@ -401,7 +401,22 @@ jobs:
 
       - name: Install tools (Windows)
         if: matrix.os == 'windows-latest'
-        run: choco install -y opencppcoverage
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '0.9.9.0'
+          $installer = Join-Path $env:RUNNER_TEMP "OpenCppCoverageSetup-x64-$version.exe"
+          $url = "https://github.com/OpenCppCoverage/OpenCppCoverage/releases/download/release-$version/OpenCppCoverageSetup-x64-$version.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          $install = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/NORESTART','/SUPPRESSMSGBOXES' -Wait -PassThru
+          if ($install.ExitCode -ne 0) {
+            throw "OpenCppCoverage installer exited with $($install.ExitCode)"
+          }
+          $exe = 'C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe'
+          if (-not (Test-Path $exe)) {
+            throw "OpenCppCoverage.exe was not installed at $exe"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value (Split-Path $exe)
 
       - uses: actions/setup-python@v7
         with:
