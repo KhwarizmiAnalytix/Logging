@@ -160,7 +160,7 @@ namespace logging
 {
 
 // C++20 compatibility utility for std::string_view::starts_with()
-// Note: These functions provide C++20 functionality with C++17 fallback
+// Note: These functions provide C++20 functionality with a portable fallback.
 bool starts_with(std::string_view str, std::string_view prefix)
 {
 #if __cplusplus >= 202002L

@@ -364,7 +364,7 @@ std::string format(const std::vector<stack_frame>& frames, const backtrace_optio
             }
             result += frames[i].function_name;
         }
-        result += "\n";
+        result += '\n';
     }
     else
     {
@@ -394,7 +394,7 @@ std::string format(const std::vector<stack_frame>& frames, const backtrace_optio
                     }
                     line += frame.object_file;
                 }
-                line += ")";
+                line += ')';
             }
 
             if (options.include_source_info && frame.source_line >= 0)

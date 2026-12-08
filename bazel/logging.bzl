@@ -11,9 +11,7 @@ def logging_copts(cstdlib_include = True):
         cstdlib_include: Whether to force-include <cstdlib> on non-Windows.
     """
     return select({
-        "//bazel:cxx17_windows": ["/std:c++17"],
         "//bazel:cxx23_windows": ["/std:c++latest"],
-        "//bazel:cxx17": ["-std=c++17"],
         "//bazel:cxx23": ["-std=c++23"],
         "@platforms//os:windows": ["/std:c++20"],
         "//conditions:default": ["-std=c++20"],

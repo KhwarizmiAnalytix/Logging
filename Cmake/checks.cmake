@@ -16,14 +16,14 @@
 # clears an older floor fails later with a raw "unrecognized command line
 # option" instead of this clear FATAL_ERROR. This replaces the project's former
 # pair of conflicting, partially-cache-skipped checks (this file's old flat
-# "C++17" floors below, and compiler_checks.cmake's separate "modern" floors)
+# legacy floors below, and compiler_checks.cmake's separate "modern" floors)
 # with one unconditional, standard-aware table.
 if(DEFINED LOGGING_CXX_STANDARD AND NOT LOGGING_CXX_STANDARD STREQUAL "")
   set(_logging_checks_min_standard "${LOGGING_CXX_STANDARD}")
 elseif(DEFINED CMAKE_CXX_STANDARD AND NOT CMAKE_CXX_STANDARD STREQUAL "")
   set(_logging_checks_min_standard "${CMAKE_CXX_STANDARD}")
 else()
-  set(_logging_checks_min_standard 17)
+  set(_logging_checks_min_standard 20)
 endif()
 
 if(_logging_checks_min_standard STREQUAL "23")
@@ -35,10 +35,10 @@ if(_logging_checks_min_standard STREQUAL "23")
   # estimate — verify against CI before relying on it.
   set(_logging_checks_min_appleclang 15.0)
   # /std:c++23preview from VS 17.0 (19.30); stable /std:c++23 only in very
-  # recent toolsets.
-  # https://learn.microsoft.com/en-us/cpp/build/reference/std-specify-language-standard-version
+  # recent toolsets. Microsoft Learn: "/std (Specify Language Standard
+  # Version)".
   set(_logging_checks_min_msvc 19.34)
-elseif(_logging_checks_min_standard STREQUAL "20")
+else()
   # -std=c++20 (previously only -std=c++2a).
   # https://gcc.gnu.org/gcc-10/changes.html
   set(_logging_checks_min_gcc 10.0)
@@ -50,46 +50,6 @@ elseif(_logging_checks_min_standard STREQUAL "20")
   set(_logging_checks_min_appleclang 13.0)
   # https://devblogs.microsoft.com/cppblog/msvc-cpp20-and-the-std-cpp20-switch/
   set(_logging_checks_min_msvc 19.29)
-elseif(_logging_checks_min_standard STREQUAL "14")
-  # -std=c++14. https://gcc.gnu.org/gcc-5/changes.html
-  set(_logging_checks_min_gcc 5.0)
-  # https://clang.llvm.org/cxx_status.html#cxx14
-  set(_logging_checks_min_clang 3.4)
-  # Xcode 6.1 / AppleClang 6.0 completes C++14 support.
-  set(_logging_checks_min_appleclang 6.0)
-  # VS 2015 (MSVC 19.0) is the first toolset advertising full C++14 support.
-  # https://devblogs.microsoft.com/cppblog/c111417-features-in-vs-2015-rtm/
-  set(_logging_checks_min_msvc 19.0)
-elseif(_logging_checks_min_standard STREQUAL "11")
-  # -std=c++11. https://gcc.gnu.org/projects/cxx-status.html#cxx11
-  set(_logging_checks_min_gcc 4.8)
-  # https://clang.llvm.org/cxx_status.html#cxx11
-  set(_logging_checks_min_clang 3.3)
-  # Xcode 5.0 / AppleClang 5.0 is the first Clang-based Xcode toolchain with
-  # full -std=c++11 support.
-  set(_logging_checks_min_appleclang 5.0)
-  # VS 2013's C++11 support is partial; require VS 2015 (MSVC 19.0) for a
-  # complete implementation instead.
-  set(_logging_checks_min_msvc 19.0)
-else()
-  # C++17 baseline. Floor is set by <filesystem> (used unconditionally by
-  # string_util.h), not just language support: GCC 7.1/Clang 5.0 only have
-  # <experimental/filesystem> and lack the <filesystem> header entirely ("fatal
-  # error: filesystem: No such file or directory"), and GCC < 9.1 / Clang(LLVM)
-  # < 9.0 need an extra -lstdc++fs/-lc++fs link flag this build does not add.
-  # https://gcc.gnu.org/gcc-9/changes.html
-  set(_logging_checks_min_gcc 9.1)
-  # https://releases.llvm.org/9.0.0/projects/libcxx/docs/UsingLibcxx.html
-  set(_logging_checks_min_clang 9.0)
-  # AppleClang 11 / Xcode 11 is the first to ship the non-experimental
-  # <filesystem> header; AppleClang 10 / Xcode 10 only has
-  # <experimental/filesystem>.
-  # https://en.cppreference.com/w/cpp/compiler_support/17
-  set(_logging_checks_min_appleclang 11.0)
-  # MSVC 19.14 / VS 2017 15.7 also supports /Zc:__cplusplus, used by
-  # platform.cmake.
-  # https://learn.microsoft.com/en-us/cpp/overview/what-s-new-for-cpp-2017
-  set(_logging_checks_min_msvc 19.14)
 endif()
 # Intel's version scheme doesn't track upstream C++-standard release cadence the
 # way GCC/Clang/MSVC do, so (unlike the floors above) this floor is fixed across
@@ -155,7 +115,7 @@ unset(_logging_checks_min_clang)
 unset(_logging_checks_min_appleclang)
 unset(_logging_checks_min_msvc)
 unset(_logging_checks_min_intel)
-# _logging_checks_min_standard stays set: the C++17 feature probe below reuses
+# _logging_checks_min_standard stays set: the C++20 feature probe below reuses
 # it.
 
 # Guard against multiple inclusions for performance
@@ -166,7 +126,8 @@ set(TEMP_CHECKS_CONFIGURED TRUE CACHE INTERNAL "Checks module loaded")
 
 # Create cache key for validation results
 set(TEMP_VALIDATION_CACHE_KEY
-    "${CMAKE_CXX_COMPILER_ID}_${CMAKE_CXX_COMPILER_VERSION}_${CMAKE_SYSTEM_NAME}_${CMAKE_SYSTEM_VERSION}"
+    "${CMAKE_CXX_COMPILER_ID}_${CMAKE_CXX_COMPILER_VERSION}_\
+${CMAKE_SYSTEM_NAME}_${CMAKE_SYSTEM_VERSION}"
     CACHE INTERNAL "Validation cache key"
 )
 
@@ -287,18 +248,13 @@ endif()
 
 include(CheckCXXSourceCompiles)
 
-# C++17 features validation (cached), probed against the project's selected
-# standard — LOGGING_CXX_STANDARD also allows 11/14, where these features simply
-# aren't required, so skip the probe entirely below C++17 rather than warning
-# about features nothing asked for. check_cxx_source_compiles does not inherit
-# CMAKE_CXX_STANDARD, so inject it explicitly — Clang's default language mode
-# accepts structured bindings and if constexpr as extensions, but the MSVC STL
-# hides std::optional until the TU is actually compiled as C++17.
-if(_logging_checks_min_standard STREQUAL "17" OR _logging_checks_min_standard
-                                                 STREQUAL "20"
-   OR _logging_checks_min_standard STREQUAL "23"
+# C++20 features validation (cached), probed against the project's selected
+# standard. check_cxx_source_compiles does not inherit CMAKE_CXX_STANDARD, so
+# inject it explicitly — compiler default modes are not a reliable feature test.
+if(_logging_checks_min_standard STREQUAL "20" OR _logging_checks_min_standard
+                                                 STREQUAL "23"
 )
-  if(NOT DEFINED TEMP_CXX17_FEATURES_VALIDATED)
+  if(NOT DEFINED TEMP_CXX20_FEATURES_VALIDATED)
     set(_logging_checks_saved_required_flags "${CMAKE_REQUIRED_FLAGS}")
     if(MSVC AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
                      AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
@@ -354,21 +310,35 @@ if(_logging_checks_min_standard STREQUAL "17" OR _logging_checks_min_standard
       TEMP_HAS_STD_OPTIONAL
     )
 
+    check_cxx_source_compiles(
+      "
+          #include <concepts>
+          template <typename T>
+          concept integral_type = std::integral<T>;
+          static_assert(integral_type<int>);
+          int main() {}
+      "
+      TEMP_HAS_STD_CONCEPTS
+    )
+
     set(CMAKE_REQUIRED_FLAGS "${_logging_checks_saved_required_flags}")
     unset(_logging_checks_saved_required_flags)
 
-    if(NOT TEMP_HAS_STRUCTURED_BINDINGS OR NOT TEMP_HAS_IF_CONSTEXPR
+    if(NOT TEMP_HAS_STRUCTURED_BINDINGS
+       OR NOT TEMP_HAS_IF_CONSTEXPR
        OR NOT TEMP_HAS_STD_OPTIONAL
+       OR NOT TEMP_HAS_STD_CONCEPTS
     )
       message(
-        WARNING "XSigma: Compiler does not support required C++17 features"
+        FATAL_ERROR
+          "Logging requires C++20 compiler and standard library features"
       )
     endif()
 
-    set(TEMP_CXX17_FEATURES_VALIDATED TRUE
-        CACHE INTERNAL "C++17 features validation completed"
+    set(TEMP_CXX20_FEATURES_VALIDATED TRUE
+        CACHE INTERNAL "C++20 features validation completed"
     )
-    message(STATUS "XSigma: C++17 features validated")
+    message(STATUS "XSigma: C++20 features validated")
   endif()
 endif()
 
@@ -446,7 +416,8 @@ set(TEMP_VALIDATION_COMPLETED "${TEMP_VALIDATION_CACHE_KEY}"
 
 # Store validation summary
 set(TEMP_VALIDATION_SUMMARY
-    "Platform: ${TEMP_PLATFORM}, Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}, C++: ${LOGGING_CXX_STANDARD}"
+    "Platform: ${TEMP_PLATFORM}, Compiler: ${CMAKE_CXX_COMPILER_ID} \
+${CMAKE_CXX_COMPILER_VERSION}, C++: ${LOGGING_CXX_STANDARD}"
     CACHE INTERNAL "Validation summary"
 )
 

@@ -255,8 +255,8 @@ if(NOT COMMAND add_third_party_library)
   # tried in order
   #
   # Example: _create_third_party_interface_targets( "Fmt::fmt=fmt::fmt|fmt"
-  # "Gtest::gtest=GTest::gtest|gtest;Gtest::gtest_main=GTest::gtest_main|gtest_main"
-  # )
+  # "Gtest::gtest=GTest::gtest|gtest;
+  # Gtest::gtest_main=GTest::gtest_main|gtest_main" )
   #
   function(_create_third_party_interface_targets)
     set(xsigma_targets ${ARGN})
@@ -395,8 +395,9 @@ if(NOT COMMAND add_third_party_library)
       "DISABLE_WARNINGS;AUTO_ADD_TO_DEPENDENCIES;EXCLUDE_FROM_ALL" # Options
                                                                    # (boolean
                                                                    # flags)
-      "SOURCE_DIR;EXTERNAL_NAME;CONDITION;LIBRARY_TYPE;LIBRARY_TYPE_VAR;INCLUDE_DIR;BINARY_DIR" # One-value
-                                                                                                # keywords
+      # One-value keywords
+      "SOURCE_DIR;EXTERNAL_NAME;CONDITION;LIBRARY_TYPE;LIBRARY_TYPE_VAR;\
+INCLUDE_DIR;BINARY_DIR"
       "FILTER_FLAGS;EXTRA_FLAGS;ALIASES;XSIGMA_TARGETS" # Multi-value keywords
       ${ARGN} # Arguments to parse
     )
@@ -591,7 +592,8 @@ if(NOT COMMAND add_third_party_library)
           _create_third_party_interface_targets("${TPL_XSIGMA_TARGETS}")
         else()
           _create_third_party_interface_targets(
-            "${name}::${name}=${name}::${name}-header-only||${name}::${name}|${name}|${name}-static"
+            "${name}::${name}=${name}::${name}-header-only||\
+${name}::${name}|${name}|${name}-static"
           )
         endif()
 

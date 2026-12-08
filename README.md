@@ -102,7 +102,7 @@ Selection is a build-time choice. Each build defines exactly one
 | CMake variable | Default | Purpose |
 |----------------|---------|---------|
 | `LOGGING_BACKEND` | `LOGURU` | Select backend |
-| `LOGGING_CXX_STANDARD` | `20` | Language standard; sources require C++17 facilities |
+| `LOGGING_CXX_STANDARD` | `20` | Minimum C++ standard; choose `20` or `23` |
 | `LOGGING_ENABLE_CXA_DEMANGLE` | Toolchain-dependent | Symbol demangling |
 | `LOGGING_ENABLE_PORTABLE_FLOAT_FORMAT` | OFF | Floating-point conversion fallback |
 | `LOGGING_FORMAT_USE_STD` | OFF | Select std-format in string utilities; requires C++20 library support |
@@ -142,7 +142,7 @@ headers, the selected library, and any static backend dependencies. A relocated
 installation supports `find_package(Logging CONFIG REQUIRED)` and the
 `Logging::Logging` target. `--define=build_shared_libs=true` produces a shared
 library and makes the Bazel `//:Logging` target link consumers to that library.
-Select C++17 or C++23 with `--define=logging_cxx_standard=17` or `23`.
+Select C++23 with `--define=logging_cxx_standard=23`; C++20 is the default.
 
 Verify a tarball independently of the source tree:
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Commercial
+
 #ifndef LOGGING_INCLUDE_BACKEND_GLOG_BACKEND_H
 #define LOGGING_INCLUDE_BACKEND_GLOG_BACKEND_H
 
@@ -6,6 +8,7 @@
 #if LOGGING_HAS_GLOG
 
 #include <atomic>
+#include <cstdio>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -191,7 +194,15 @@ public:
             {
                 return;
             }
-            owner_->log(severity_, fname_.c_str(), line_, ("[scope exit] " + msg_).c_str());
+            // A destructor must not throw: report a failed exit message instead.
+            try
+            {
+                owner_->log(severity_, fname_.c_str(), line_, ("[scope exit] " + msg_).c_str());
+            }
+            catch (...)
+            {
+                std::fputs("logging: dropped a scope exit message\n", stderr);
+            }
         }
 
     private:

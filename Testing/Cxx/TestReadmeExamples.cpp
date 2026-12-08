@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Commercial
+
 #include <gtest/gtest.h>
 
 #include "include/logger/config.h"

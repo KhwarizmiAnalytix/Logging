@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Commercial
+
 #ifndef LOGGING_INCLUDE_BACKEND_BACKEND_TYPES_H
 #define LOGGING_INCLUDE_BACKEND_BACKEND_TYPES_H
 

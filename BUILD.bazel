@@ -139,7 +139,6 @@ logging_distribution(
         "//conditions:default": False,
     }),
     standard = select({
-        "//bazel:cxx17": "17",
         "//bazel:cxx23": "23",
         "//conditions:default": "20",
     }),

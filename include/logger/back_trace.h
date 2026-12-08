@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Commercial
 
 #ifndef LOGGING_LOGGER_BACK_TRACE_H
 #define LOGGING_LOGGER_BACK_TRACE_H

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Commercial
+
 #ifndef LOGGING_UTIL_STRING_UTIL_H
 #define LOGGING_UTIL_STRING_UTIL_H
 
@@ -162,7 +164,7 @@ LOGGING_API void erase_all_sub_string(std::string& mainStr, std::string_view con
  * @param str The string to check
  * @param prefix The prefix to look for
  * @return true if str starts with prefix, false otherwise
- * @note Uses C++20 std::string::starts_with() when available, C++17 fallback otherwise
+ * @note Uses std::string::starts_with() when available, with equivalent matching otherwise
  * @note Performs exact character matching (case-sensitive)
  * @example
  * @code
@@ -177,7 +179,7 @@ LOGGING_API bool starts_with(std::string_view str, std::string_view prefix);
  * @param str The string to check
  * @param suffix The suffix to look for
  * @return true if str ends with suffix, false otherwise
- * @note Uses C++20 std::string::ends_with() when available, C++17 fallback otherwise
+ * @note Uses std::string::ends_with() when available, with equivalent matching otherwise
  * @note Performs exact character matching (case-sensitive)
  * @example
  * @code

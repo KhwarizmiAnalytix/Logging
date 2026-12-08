@@ -7,16 +7,22 @@ import subprocess
 import tarfile
 import tempfile
 from pathlib import Path
+from typing import Optional, Union
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def run(command, **kwargs):
-    print("Running:", subprocess.list2cmdline(list(map(str, command))), flush=True)
-    return subprocess.run(list(map(str, command)), check=True, **kwargs)
+def run(
+    command: list[Union[str, Path]],
+    cwd: Optional[Path] = None,
+    env: Optional[dict[str, str]] = None,
+) -> None:
+    arguments = [str(argument) for argument in command]
+    print("Running:", subprocess.list2cmdline(arguments), flush=True)
+    subprocess.run(arguments, check=True, cwd=cwd, env=env)
 
 
-def verify_package(package, work):
+def verify_package(package: Path, work: Path) -> None:
     original = work / "installation-original"
     original.mkdir()
     with tarfile.open(package) as archive:
@@ -45,7 +51,7 @@ def verify_package(package, work):
     run(["ctest", "--test-dir", build, "--output-on-failure"], env=environment)
 
 
-def verify_relocation(work, output_root=None):
+def verify_relocation(work: Path, output_root: Optional[str] = None) -> None:
     executable = shutil.which("bazelisk") or shutil.which("bazel")
     if not executable:
         raise RuntimeError("Bazel is required for the relocation check")
@@ -86,7 +92,7 @@ def verify_relocation(work, output_root=None):
             raise RuntimeError("The vendored repository lock was not populated")
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--package", type=Path, help="Tarball produced by //:logging_pkg_tar"

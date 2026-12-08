@@ -1,6 +1,21 @@
 """Supported, documented setup options. Arbitrary build-tool flags are rejected."""
 
-OPTIONS = [
+from typing import TypedDict
+
+
+class _RequiredOption(TypedDict):
+    name: str
+    cache: str
+    kind: str
+
+
+class Option(_RequiredOption, total=False):
+    """One named setup option and the CMake cache variable it sets."""
+
+    choices: list[str]
+
+
+OPTIONS: list[Option] = [
     {"name": "shared", "cache": "BUILD_SHARED_LIBS", "kind": "bool"},
     {
         "name": "compile-commands",

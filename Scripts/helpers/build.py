@@ -4,14 +4,17 @@ Build Operations Helper Module
 Handles the build step (ninja / xcodebuild / msvc) for Scripts/setup.py.
 """
 
+import importlib
 import os
 import subprocess
+from types import ModuleType
 from typing import Optional
 
+resource: Optional[ModuleType]
 try:
-    import resource
+    resource = importlib.import_module("resource")
 except ImportError:  # resource is POSIX-only; unavailable on Windows.
-    resource = None  # type: ignore[assignment]
+    resource = None
 
 
 def _raise_stack_limit() -> None:
@@ -36,9 +39,9 @@ def _raise_stack_limit() -> None:
 def get_logical_processor_count() -> Optional[int]:
     """Get the number of logical processors available."""
     try:
-        import psutil  # type: ignore[import-untyped]
-
-        return psutil.cpu_count(logical=True)  # type: ignore[no-untyped-call,no-any-return]
+        psutil = importlib.import_module("psutil")
+        count: Optional[int] = psutil.cpu_count(logical=True)
+        return count
     except ImportError:
         try:
             return os.cpu_count()

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Commercial
 
 #ifndef LOGGING_LOGGER_LOGGER_VERBOSITY_ENUM_H
 #define LOGGING_LOGGER_LOGGER_VERBOSITY_ENUM_H

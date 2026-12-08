@@ -1,6 +1,7 @@
 """Regression checks for the public Bazel helper and failure handling."""
 
 import contextlib
+import importlib
 import io
 import os
 import subprocess
@@ -8,23 +9,26 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any, Optional, Union
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Scripts"))
-from helpers import bazel
+bazel = importlib.import_module("helpers.bazel")
 
 
 class BazelSetupTests(unittest.TestCase):
-    def setUp(self):
+    """Behaviour of the Bazel setup helper in Scripts/helpers/bazel.py."""
+
+    def setUp(self) -> None:
         self.output = contextlib.redirect_stdout(io.StringIO())
         self.output.__enter__()
         self.addCleanup(self.output.__exit__, None, None, None)
 
-    def build(self, args, root=None):
+    def build(self, args: list[str], root: Optional[Union[str, Path]] = None) -> Any:
         with patch.object(bazel.shutil, "which", return_value="bazel"):
             return bazel.BazelBuild(args, root)
 
-    def test_target_selection_does_not_change_defaults(self):
+    def test_target_selection_does_not_change_defaults(self) -> None:
         a = self.build(["build.test"])
         b = self.build(["build.test", "--target", "//Testing/..."])
         self.assertEqual(a.settings, b.settings)
@@ -32,7 +36,7 @@ class BazelSetupTests(unittest.TestCase):
         self.assertEqual(a.settings["compiler"], "default")
         self.assertEqual(a.settings["mode"], "dbg")
 
-    def test_named_and_legacy_options_combine(self):
+    def test_named_and_legacy_options_combine(self) -> None:
         b = self.build(
             [
                 "config.shared.glog.cxx23.nocxademangle.portablefloat.logfatal",
@@ -52,22 +56,22 @@ class BazelSetupTests(unittest.TestCase):
         ]:
             self.assertIn("--define=" + flag, b.flags)
 
-    def test_checkout_basename_does_not_select_project(self):
+    def test_checkout_basename_does_not_select_project(self) -> None:
         with tempfile.TemporaryDirectory(prefix="logging-copy-") as root:
             b = self.build(["build", "--backend", "spdlog"], root)
         self.assertIn("--define=logging_backend=spdlog", b.flags)
 
-    def test_long_backend_shortcut(self):
+    def test_long_backend_shortcut(self) -> None:
         b = self.build(["build.test", "--backend.spdlog", "--target", "//Testing/..."])
         self.assertEqual(b.settings["backend"], "spdlog")
 
-    def test_repeated_targets_preserve_case_and_paths(self):
+    def test_repeated_targets_preserve_case_and_paths(self) -> None:
         b = self.build(
             ["test", "--target", "//Testing/Cxx:LoggingCxxTests", "--target", "//..."]
         )
         self.assertEqual(b.targets, ["//Testing/Cxx:LoggingCxxTests", "//..."])
 
-    def test_cxx23_selects_project_and_toolchain_options(self):
+    def test_cxx23_selects_project_and_toolchain_options(self) -> None:
         b = self.build(["build", "--cxx-standard", "23"])
         self.assertIn("--define=logging_cxx_standard=23", b.flags)
         self.assertIn(
@@ -75,7 +79,7 @@ class BazelSetupTests(unittest.TestCase):
             b.flags,
         )
 
-    def test_invalid_or_unimplemented_options_are_rejected(self):
+    def test_invalid_or_unimplemented_options_are_rejected(self) -> None:
         for args in [
             ["build.typo"],
             ["build", "--unknown"],
@@ -88,14 +92,14 @@ class BazelSetupTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     self.build(args)
 
-    def test_help_prints_once(self):
+    def test_help_prints_once(self) -> None:
         output = io.StringIO()
         with contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as ex:
             bazel.dispatch(["--help"])
         self.assertEqual(ex.exception.code, 0)
         self.assertEqual(output.getvalue().count("usage:"), 1)
 
-    def test_clean_and_config_never_kill_processes_or_expunge(self):
+    def test_clean_and_config_never_kill_processes_or_expunge(self) -> None:
         b = self.build(["clean.config", "--target", "//:Logging"])
         with patch.object(
             bazel.subprocess, "run", return_value=Mock(returncode=0)
@@ -108,7 +112,7 @@ class BazelSetupTests(unittest.TestCase):
             any("taskkill" in cmd or "--expunge" in cmd for cmd in commands)
         )
 
-    def test_output_root_applies_to_info_and_query(self):
+    def test_output_root_applies_to_info_and_query(self) -> None:
         b = self.build(["config", "--batch", "--output-root", "/tmp/logging-test"])
         with patch.object(
             bazel.subprocess, "run", return_value=Mock(stdout="/tmp/output\n")
@@ -121,7 +125,7 @@ class BazelSetupTests(unittest.TestCase):
         self.assertIn("--batch", command)
         self.assertIn("--lockfile_mode=error", command)
 
-    def test_command_failure_is_propagated(self):
+    def test_command_failure_is_propagated(self) -> None:
         with (
             patch.object(bazel.shutil, "which", return_value="bazel"),
             patch.object(
@@ -132,13 +136,13 @@ class BazelSetupTests(unittest.TestCase):
         ):
             self.assertEqual(bazel.dispatch(["test"]), 4)
 
-    def test_empty_coverage_is_not_a_report(self):
+    def test_empty_coverage_is_not_a_report(self) -> None:
         for text in ["", "SF:source.cpp\nend_of_record\n", "LF:0\n"]:
             self.assertFalse(bazel.valid_lcov(text))
         self.assertTrue(bazel.valid_lcov("SF:source.cpp\nDA:12,1\nend_of_record\n"))
 
     @unittest.skipIf(os.name == "nt", "Clang/GCC coverage is a POSIX workflow")
-    def test_coverage_uses_same_pipeline_with_named_options(self):
+    def test_coverage_uses_same_pipeline_with_named_options(self) -> None:
         for args in [
             ["coverage"],
             ["coverage", "--compiler", "clang", "--target", "//Testing/..."],
@@ -149,14 +153,14 @@ class BazelSetupTests(unittest.TestCase):
             coverage.assert_called_once()
             run.assert_not_called()
 
-    def test_versioned_compiler_paths_preserve_parent_case(self):
+    def test_versioned_compiler_paths_preserve_parent_case(self) -> None:
         self.assertEqual(
             bazel.compiler_pair("/Some/Case/clang-18"),
             ("/Some/Case/clang-18", str(Path("/Some/Case/clang++-18"))),
         )
 
     @unittest.skipIf(os.name == "nt", "Clang/GCC coverage is a POSIX workflow")
-    def test_clang_coverage_exports_lcov_before_sandbox_cleanup(self):
+    def test_clang_coverage_exports_lcov_before_sandbox_cleanup(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             coverage = root / "out/_coverage"
@@ -167,7 +171,7 @@ class BazelSetupTests(unittest.TestCase):
             report.write_text("stale exported report")
             b = self.build(["coverage", "--compiler", "clang"], root)
 
-            def run(action, extra):
+            def run(action: str, extra: list[str]) -> None:
                 self.assertEqual(action, "coverage")
                 self.assertFalse(combined.exists())
                 self.assertFalse(report.exists())
@@ -201,7 +205,7 @@ class BazelSetupTests(unittest.TestCase):
             )
 
     @unittest.skipIf(os.name == "nt", "Clang/GCC coverage is a POSIX workflow")
-    def test_missing_or_empty_coverage_cannot_reuse_stale_reports(self):
+    def test_missing_or_empty_coverage_cannot_reuse_stale_reports(self) -> None:
         for compiler in ("clang", "gcc"):
             for content in (None, "", "SF:source.cpp\nend_of_record\n"):
                 with self.subTest(compiler=compiler, content=content):
@@ -216,7 +220,7 @@ class BazelSetupTests(unittest.TestCase):
                         report.write_text(stale)
                         b = self.build(["coverage", "--compiler", compiler])
 
-                        def run(*args):
+                        def run(*args: object) -> None:
                             if content is not None:
                                 combined.write_text(content)
 
@@ -231,14 +235,14 @@ class BazelSetupTests(unittest.TestCase):
                             self.assertFalse(report.exists())
 
     @unittest.skipIf(os.name == "nt", "Clang/GCC coverage is a POSIX workflow")
-    def test_gcc_coverage_keeps_combined_report(self):
+    def test_gcc_coverage_keeps_combined_report(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             combined = root / "_coverage/_coverage_report.dat"
             content = "SF:src/logger.cpp\nDA:1,1\nend_of_record\n"
             b = self.build(["coverage", "--compiler", "gcc"])
 
-            def run(action, extra):
+            def run(action: str, extra: list[str]) -> None:
                 self.assertEqual(action, "coverage")
                 combined.write_text(content)
 

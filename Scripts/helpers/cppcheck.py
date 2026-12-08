@@ -3,6 +3,7 @@ Cppcheck Static Analysis Helper Module
 This module handles static code analysis using cppcheck.
 """
 
+import importlib
 import os
 import subprocess
 from dataclasses import dataclass
@@ -60,9 +61,9 @@ class CppcheckIssue:
 def get_logical_processor_count() -> int:
     """Get the number of logical processors available."""
     try:
-        import psutil  # type: ignore[import-untyped]
-
-        return psutil.cpu_count(logical=True)  # type: ignore[no-untyped-call,no-any-return]
+        psutil = importlib.import_module("psutil")
+        logical: Optional[int] = psutil.cpu_count(logical=True)
+        return logical if logical is not None else 1
     except ImportError:
         try:
             count = os.cpu_count()

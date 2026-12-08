@@ -462,7 +462,7 @@ std::string to_json(const structured_event& event)
             json += fmt::format(",\"{}\":\"{}\"", key, escaped);
         }
     }
-    json += "}";
+    json += '}';
     return json;
 }
 

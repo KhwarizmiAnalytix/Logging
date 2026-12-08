@@ -17,19 +17,8 @@ exports_files([
 ])
 
 config_setting(
-    name = "cxx17",
-    define_values = {"logging_cxx_standard": "17"},
-)
-
-config_setting(
     name = "cxx23",
     define_values = {"logging_cxx_standard": "23"},
-)
-
-config_setting(
-    name = "cxx17_windows",
-    constraint_values = ["@platforms//os:windows"],
-    define_values = {"logging_cxx_standard": "17"},
 )
 
 config_setting(

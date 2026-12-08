@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build, test, package, and collect coverage for Logging with Bazel."""
 
 import sys

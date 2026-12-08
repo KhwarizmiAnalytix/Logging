@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Commercial
+
 #ifndef LOGGING_INCLUDE_BACKEND_SPDLOG_BACKEND_H
 #define LOGGING_INCLUDE_BACKEND_SPDLOG_BACKEND_H
 
@@ -8,6 +10,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <memory>
 #include <mutex>
@@ -358,15 +361,24 @@ public:
             {
                 return;
             }
-            const auto elapsed_us = std::chrono::duration_cast<std::chrono::microseconds>(
-                std::chrono::steady_clock::now() - entry_time_)
-                                        .count();
-            owner_->ensure_logger();
-            owner_->logger_->log(spdlog::source_loc{fname_.c_str(), static_cast<int>(line_), ""},
-                to_spdlog_msg_level(severity_),
-                "[scope exit]  {} ({} us)",
-                msg_,
-                elapsed_us);
+            // A destructor must not throw: report a failed exit message instead.
+            try
+            {
+                const auto elapsed_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                    std::chrono::steady_clock::now() - entry_time_)
+                                            .count();
+                owner_->ensure_logger();
+                owner_->logger_->log(
+                    spdlog::source_loc{fname_.c_str(), static_cast<int>(line_), ""},
+                    to_spdlog_msg_level(severity_),
+                    "[scope exit]  {} ({} us)",
+                    msg_,
+                    elapsed_us);
+            }
+            catch (...)
+            {
+                std::fputs("logging: dropped a scope exit message\n", stderr);
+            }
         }
 
     private:

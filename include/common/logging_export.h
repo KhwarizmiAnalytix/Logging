@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Commercial
+
 #ifndef LOGGING_COMMON_LOGGING_EXPORT_H
 #define LOGGING_COMMON_LOGGING_EXPORT_H
 

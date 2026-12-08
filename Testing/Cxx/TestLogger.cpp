@@ -28,7 +28,7 @@ void log_handler(void* user_data, const logging::logger::Message& message)
 {
     auto* lines = reinterpret_cast<std::string*>(user_data);
     (*lines) += message.message;
-    (*lines) += "\n";
+    (*lines) += '\n';
 }
 
 std::string read_text_file(const std::string& path)

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later OR Commercial
 
 #ifndef LOGGING_UTIL_ENV_H
 #define LOGGING_UTIL_ENV_H

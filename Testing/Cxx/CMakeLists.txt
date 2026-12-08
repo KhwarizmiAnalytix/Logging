@@ -1,12 +1,13 @@
 # =============================================================================
-# Logging Library C++
-# Tests
+# Logging Library C++ Tests
 # =============================================================================
 include(LoggingDependencies)
 
 logging_setup_gtest()
 
-file(GLOB_RECURSE test_sources LIST_DIRECTORIES false "${CMAKE_CURRENT_SOURCE_DIR}/Test*.cpp")
+file(GLOB_RECURSE test_sources LIST_DIRECTORIES false
+     "${CMAKE_CURRENT_SOURCE_DIR}/Test*.cpp"
+)
 
 set(TestFiles)
 foreach(_test_source IN ITEMS ${test_sources})
@@ -19,20 +20,26 @@ endforeach()
 
 add_executable(LoggingCxxTests ${TestFiles})
 
-# Testing/ (sources + generated *Test.h) and third-party includes match the Logging::Logging
-# interface.
+# Testing/ (sources + generated *Test.h) and third-party includes match the
+# Logging::Logging interface.
 target_include_directories(
-  LoggingCxxTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/.." "${CMAKE_CURRENT_BINARY_DIR}/.."
+  LoggingCxxTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/.."
+                          "${CMAKE_CURRENT_BINARY_DIR}/.."
 )
 if(LOGGING_DEPENDENCY_INCLUDE_DIRS)
-  target_include_directories(LoggingCxxTests PRIVATE ${LOGGING_DEPENDENCY_INCLUDE_DIRS})
+  target_include_directories(
+    LoggingCxxTests PRIVATE ${LOGGING_DEPENDENCY_INCLUDE_DIRS}
+  )
 endif()
 
 target_compile_definitions(
-  LoggingCxxTests PRIVATE LOGGING_HAS_GTEST=1 LOGGING_GOOGLE_TEST USE_GTEST _VARIADIC_MAX=10
+  LoggingCxxTests PRIVATE LOGGING_HAS_GTEST=1 LOGGING_GOOGLE_TEST USE_GTEST
+                          _VARIADIC_MAX=10
 )
 
-target_link_libraries(LoggingCxxTests PRIVATE Gtest::gtest Gtest::gtest_main Logging::Logging)
+target_link_libraries(
+  LoggingCxxTests PRIVATE Gtest::gtest Gtest::gtest_main Logging::Logging
+)
 if(LOGGING_DEPENDENCY_LIBS)
   target_link_libraries(LoggingCxxTests PRIVATE ${LOGGING_DEPENDENCY_LIBS})
 endif()
@@ -46,7 +53,9 @@ add_test(NAME LoggingCxxTests COMMAND LoggingCxxTests
          WORKING_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
 )
 
-set_tests_properties(LoggingCxxTests PROPERTIES TIMEOUT 120 LABELS "Logging;Unit")
+set_tests_properties(
+  LoggingCxxTests PROPERTIES TIMEOUT 120 LABELS "Logging;Unit"
+)
 
 if(COMMAND logging_set_target_output_directories)
   logging_set_target_output_directories(LoggingCxxTests)
@@ -59,7 +68,10 @@ if(LOGGING_ENABLE_BENCHMARK)
     "Benchmark::benchmark_main=benchmark::benchmark_main|benchmark_main"
   )
   if(NOT TARGET Benchmark::benchmark)
-    message(FATAL_ERROR "Google Benchmark target unavailable after logging_setup_benchmark()")
+    message(
+      FATAL_ERROR
+        "Google Benchmark target unavailable after logging_setup_benchmark()"
+    )
   endif()
 
   file(GLOB_RECURSE bench_sources LIST_DIRECTORIES false
@@ -74,16 +86,22 @@ if(LOGGING_ENABLE_BENCHMARK)
 
     add_executable(${target_name} "${_bench_source}")
     target_include_directories(
-      ${target_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/.." "${CMAKE_CURRENT_BINARY_DIR}/.."
+      ${target_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/.."
+                             "${CMAKE_CURRENT_BINARY_DIR}/.."
     )
     if(LOGGING_DEPENDENCY_INCLUDE_DIRS)
-      target_include_directories(${target_name} PRIVATE ${LOGGING_DEPENDENCY_INCLUDE_DIRS})
+      target_include_directories(
+        ${target_name} PRIVATE ${LOGGING_DEPENDENCY_INCLUDE_DIRS}
+      )
     endif()
     if(bench_name STREQUAL "BenchmarkLogger")
-      target_link_libraries(${target_name} PRIVATE Benchmark::benchmark Logging::Logging)
+      target_link_libraries(
+        ${target_name} PRIVATE Benchmark::benchmark Logging::Logging
+      )
     else()
       target_link_libraries(
-        ${target_name} PRIVATE Benchmark::benchmark Benchmark::benchmark_main Logging::Logging
+        ${target_name} PRIVATE Benchmark::benchmark Benchmark::benchmark_main
+                               Logging::Logging
       )
     endif()
     if(LOGGING_DEPENDENCY_LIBS)
@@ -93,11 +111,13 @@ if(LOGGING_ENABLE_BENCHMARK)
       logging_set_target_output_directories(${target_name})
     endif()
 
-    add_test(NAME ${target_name} COMMAND ${target_name} --benchmark_min_time=0.01s
+    add_test(NAME ${target_name} COMMAND ${target_name}
+                                         --benchmark_min_time=0.01s
              WORKING_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
     )
     set_tests_properties(
-      ${target_name} PROPERTIES TIMEOUT 600 LABELS "Benchmark;Performance;Logging"
+      ${target_name} PROPERTIES TIMEOUT 600 LABELS
+                                "Benchmark;Performance;Logging"
     )
   endforeach()
 endif()

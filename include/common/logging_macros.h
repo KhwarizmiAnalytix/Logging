@@ -24,19 +24,18 @@
 #define LOGGING_PORTABLE_MACROS_INCLUDED_
 
 // ============================================================================
-// Minimum compiler version (Logging targets C++17+)
+// Minimum compiler version (Logging targets C++20+)
 // ============================================================================
-#if defined(_MSC_VER) && _MSC_VER < 1910
-#error LOGGING requires MSVC++ 15.0 (Visual Studio 2017) or newer for C++17 support
+#if defined(_MSC_VER) && _MSC_VER < 1929
+#error LOGGING requires MSVC 19.29 or newer for C++20 support
 #endif
 
-#if !defined(__clang__) && defined(__GNUC__) &&                                                    \
-    (__GNUC__ < 7 || (__GNUC__ == 7 && __GNUC_MINOR__ < 1))
-#error LOGGING requires GCC 7.1 or newer for C++17 support
+#if !defined(__clang__) && defined(__GNUC__) && (__GNUC__ < 10)
+#error LOGGING requires GCC 10 or newer for C++20 support
 #endif
 
-#if defined(__clang__) && (__clang_major__ < 5)
-#error LOGGING requires Clang 5.0 or newer for C++17 support
+#if defined(__clang__) && (__clang_major__ < 11)
+#error LOGGING requires Clang 11 or newer for C++20 support
 #endif
 
 // Export macros: common/logging_export.h (LOGGING_API, LOGGING_VISIBILITY, etc.).

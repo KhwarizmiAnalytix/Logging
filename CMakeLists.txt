@@ -16,8 +16,8 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   project(
     Logging
     VERSION 1.0.0
-    DESCRIPTION
-      "Structured logging with pluggable backends (Loguru, spdlog, GLog, Native)"
+    DESCRIPTION "Structured logging with pluggable backends \
+(Loguru, spdlog, GLog, Native)"
     HOMEPAGE_URL "https://github.com/KhwarizmiAnalytix/Logging"
     LANGUAGES CXX C
   )
@@ -152,11 +152,9 @@ mark_as_advanced(LOGGING_ENABLE_IWYU)
 option(LOGGING_ENABLE_SANITIZER
        "Build Logging with sanitizer support (Clang/GCC only)" OFF
 )
-set(LOGGING_SANITIZER_TYPE
-    "address"
-    CACHE
-      STRING
-      "Sanitizer type for Logging. Options: address, undefined, thread, memory, leak"
+set(LOGGING_SANITIZER_TYPE "address"
+    CACHE STRING "Sanitizer type for Logging. Options: \
+address, undefined, thread, memory, leak"
 )
 set_property(
   CACHE LOGGING_SANITIZER_TYPE PROPERTY STRINGS address undefined thread memory
@@ -174,11 +172,9 @@ set_property(
   CACHE LOGGING_LINKER_CHOICE PROPERTY STRINGS default lld mold gold lld-link
 )
 mark_as_advanced(LOGGING_LINKER_CHOICE)
-set(LOGGING_CACHE_BACKEND
-    "none"
-    CACHE
-      STRING
-      "Compiler cache backend for Logging. Options: none, ccache, sccache, buildcache"
+set(LOGGING_CACHE_BACKEND "none"
+    CACHE STRING "Compiler cache backend for Logging. Options: \
+none, ccache, sccache, buildcache"
 )
 set_property(
   CACHE LOGGING_CACHE_BACKEND PROPERTY STRINGS none ccache sccache buildcache
@@ -186,18 +182,12 @@ set_property(
 mark_as_advanced(LOGGING_CACHE_BACKEND)
 
 # C++ standard — applied to every TU in this module via CMAKE_CXX_STANDARD.
-set(LOGGING_CXX_STANDARD "20"
-    CACHE STRING "C++ standard for Logging. Options: 11 14 17 20 23"
+set(LOGGING_CXX_STANDARD "20" CACHE STRING
+                                    "C++ standard for Logging. Options: 20 23"
 )
-set_property(CACHE LOGGING_CXX_STANDARD PROPERTY STRINGS 11 14 17 20 23)
-if(NOT LOGGING_CXX_STANDARD MATCHES "^(11|14|17|20|23)$")
-  message(FATAL_ERROR "LOGGING_CXX_STANDARD must be one of: 11 14 17 20 23")
-endif()
-if(LOGGING_FORMAT_USE_STD AND LOGGING_CXX_STANDARD LESS 20)
-  message(
-    FATAL_ERROR
-      "LOGGING_FORMAT_USE_STD requires LOGGING_CXX_STANDARD to be at least 20"
-  )
+set_property(CACHE LOGGING_CXX_STANDARD PROPERTY STRINGS 20 23)
+if(NOT LOGGING_CXX_STANDARD MATCHES "^(20|23)$")
+  message(FATAL_ERROR "LOGGING_CXX_STANDARD must be one of: 20 23")
 endif()
 if(LOGGING_FORMAT_USE_STD)
   set(CMAKE_CXX_STANDARD ${LOGGING_CXX_STANDARD})
@@ -597,6 +587,7 @@ set(logging_sources
 set(CMAKE_CXX_STANDARD ${LOGGING_CXX_STANDARD})
 
 add_library(Logging ${logging_sources} ${logging_headers})
+target_compile_features(Logging PUBLIC cxx_std_${LOGGING_CXX_STANDARD})
 xsigma_target_apply_lto(Logging LOGGING)
 if(LOGGING_ENABLE_SANITIZER)
   xsigma_configure_sanitizer(LOGGING)
@@ -636,9 +627,8 @@ if(WIN32
    AND LOGGING_BACKEND STREQUAL "SPDLOG"
 )
   target_compile_options(
-    Logging
-    PRIVATE
-      $<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>:-O1>
+    Logging PRIVATE "$<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,\
+$<CONFIG:MinSizeRel>>:-O1>"
   )
 endif()
 
@@ -682,10 +672,10 @@ if(LOGGING_DEPENDENCY_INCLUDE_DIRS)
   # public headers (fmt is confined to string_util.cpp; the active backend is an
   # implementation detail behind logger::), so a consumer linking
   # Logging::Logging never needs these on their own include path, and the
-  # installed package doesn't need to separately export them. SYSTEM keeps
-  # their own warnings out of our warnings-as-errors builds (-isystem, or
-  # /external:I with MSVC): e.g. fmt's Debug-only assert compares int with bool
-  # (C4804), which /WX would otherwise turn into an error in our sources.
+  # installed package doesn't need to separately export them. SYSTEM keeps their
+  # own warnings out of our warnings-as-errors builds (-isystem, or /external:I
+  # with MSVC): e.g. fmt's Debug-only assert compares int with bool (C4804),
+  # which /WX would otherwise turn into an error in our sources.
   target_include_directories(
     Logging SYSTEM PRIVATE ${LOGGING_DEPENDENCY_INCLUDE_DIRS}
   )

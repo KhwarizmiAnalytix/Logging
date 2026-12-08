@@ -27,7 +27,8 @@ Please install include-what-you-use:
   - CentOS/RHEL/Fedora: sudo dnf install iwyu
   - macOS: brew install include-what-you-use
   - Windows: Download from https://include-what-you-use.org/
-  - Manual: Build from https://github.com/include-what-you-use/include-what-you-use
+  - Manual: Build from source:
+    https://github.com/include-what-you-use/include-what-you-use
 
 Or set XXX_ENABLE_IWYU=OFF to disable include analysis"
   )
@@ -268,11 +269,10 @@ function(xsigma_apply_iwyu target_name)
   # iwyu.log via stderr)
   set_target_properties(
     ${target_name}
-    PROPERTIES
-      CXX_INCLUDE_WHAT_YOU_USE
-      "${CMAKE_COMMAND};-P;${PROJECT_BINARY_DIR}/iwyu_wrapper_${target_name}_CXX.cmake"
-      C_INCLUDE_WHAT_YOU_USE
-      "${CMAKE_COMMAND};-P;${PROJECT_BINARY_DIR}/iwyu_wrapper_${target_name}_C.cmake"
+    PROPERTIES CXX_INCLUDE_WHAT_YOU_USE "${CMAKE_COMMAND};-P;\
+${PROJECT_BINARY_DIR}/iwyu_wrapper_${target_name}_CXX.cmake"
+               C_INCLUDE_WHAT_YOU_USE "${CMAKE_COMMAND};-P;\
+${PROJECT_BINARY_DIR}/iwyu_wrapper_${target_name}_C.cmake"
   )
 
   message(
