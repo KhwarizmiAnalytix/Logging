@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 XSigma
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial
+
 """Shared-library consumer adapter and relocatable installation mappings."""
 
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")

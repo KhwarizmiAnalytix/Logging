@@ -146,7 +146,7 @@
   "moduleExtensions": {
     "//bazel:vendor_deps.bzl%vendor_deps": {
       "general": {
-        "bzlTransitiveDigest": "9X1YwIr8yDkF2fUtxHeXE11lDySXX9CtUlyQ1HsDU4Y=",
+        "bzlTransitiveDigest": "cnCHpz3JBgW+zKCzGtdB/kSVQQuwnciCvf+6tsgkfQc=",
         "usagesDigest": "4OKO4wMm2AcX7TsTu7SU/ktDmY4rb5L96QNLrJUrwpc=",
         "recordedFileInputs": {},
         "recordedDirentsInputs": {},

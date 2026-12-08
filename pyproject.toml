@@ -2,6 +2,7 @@
 name = "logging"
 version = "1.0.0"
 description = "Standalone C++ logging library"
+license = "PolyForm-Noncommercial-1.0.0 OR LicenseRef-Commercial"
 
 [tool.ruff]
 line-length = 88
