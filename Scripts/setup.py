@@ -1044,11 +1044,10 @@ class LoggingConfiguration:
         )
 
     def coverage(self, source_path: str, build_path: str) -> int:
+        """Collect code coverage with coverage-tool; see docs/coverage.md."""
         if self.__value["build"] != "build" or not self.__logging_flags.is_coverage():
             return 0
-        print_status(
-            "Starting code coverage collection and report generation...", "INFO"
-        )
+        print_status("Collecting code coverage with coverage-tool...", "INFO")
         try:
             from coverage_tool import get_coverage
         except ImportError:
