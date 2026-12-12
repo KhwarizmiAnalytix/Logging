@@ -1,8 +1,13 @@
 # Logging
 
-[![CI](https://github.com/KhwarizmiAnalytix/Logging/actions/workflows/ci.yml/badge.svg)](https://github.com/KhwarizmiAnalytix/Logging/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/KhwarizmiAnalytix/Logging/branch/main/graph/badge.svg)](https://codecov.io/gh/KhwarizmiAnalytix/Logging)
+[![CI](https://github.com/KhwarizmiAnalytix/Logging/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/KhwarizmiAnalytix/Logging/actions/workflows/ci.yml)
+[![Toolchains](https://github.com/KhwarizmiAnalytix/Logging/actions/workflows/toolchains.yml/badge.svg?branch=main)](https://github.com/KhwarizmiAnalytix/Logging/actions/workflows/toolchains.yml)
+[![Coverage](https://codecov.io/gh/KhwarizmiAnalytix/Logging/branch/main/graph/badge.svg)](https://app.codecov.io/gh/KhwarizmiAnalytix/Logging)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](CMakeLists.txt)
+[![Platforms: Linux, macOS, Windows](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/KhwarizmiAnalytix/Logging/actions/workflows/ci.yml)
 [![License: noncommercial or commercial](https://img.shields.io/badge/license-noncommercial%20%2F%20commercial-blue.svg)](LICENSE)
+
+[Quick start](#quick-start) · [Documentation](docs) · [Examples](Examples) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Issues](https://github.com/KhwarizmiAnalytix/Logging/issues)
 
 C++ text logging with compile-time selection of **Loguru** (default),
 **spdlog**, **glog**, or a **native** implementation. The library includes
@@ -208,6 +213,13 @@ report. Collection is supported on Linux/macOS and fails if no usable data is
 produced. With
 `--output-root DIR`, Clang writes `DIR/links/out/_coverage/logging.lcov`;
 `genhtml`, when installed, additionally produces HTML.
+
+## Related projects
+
+- [LinearAlgebra](https://github.com/KhwarizmiAnalytix/LinearAlgebra): dense linear algebra on CPU and GPU
+- [Memory](https://github.com/KhwarizmiAnalytix/Memory): CPU and GPU memory allocation
+- [Serialization](https://github.com/KhwarizmiAnalytix/Serialization): JSON, XML and binary serialization
+- [Vectorization](https://github.com/KhwarizmiAnalytix/Vectorization): vectorized expressions on CPU and GPU
 
 ## License
 
