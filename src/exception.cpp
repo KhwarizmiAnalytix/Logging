@@ -115,10 +115,18 @@ void init_exception_mode_from_env() noexcept
 exception::~exception() = default;
 
 // Out of line, so each thrown type has one exported type_info that every
-// library catching it matches.
+// library catching it matches. The delegating call binds an rvalue reference
+// without moving the string until the standard exception has copied its message.
 #define LOGGING_DEFINE_THROWN_TYPE(name, standard_base)                                            \
     name::name(source_location source_location, std::string msg, exception_category category)      \
-        : logging::exception(source_location, msg, category), standard_base(msg)                   \
+        : name(source_location, std::move(msg), category, standard_base(msg))                      \
+    {                                                                                              \
+    }                                                                                              \
+    name::name(source_location location,                                                           \
+        std::string&&          msg,                                                                \
+        exception_category     category,                                                           \
+        const standard_base&   standard)                                                           \
+        : logging::exception(location, std::move(msg), category), standard_base(standard)          \
     {                                                                                              \
     }                                                                                              \
     name::~name() = default;                                                                       \

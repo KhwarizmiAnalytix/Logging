@@ -131,7 +131,7 @@ TEST(Exception, basic_functionality)
     try
     {
         logging::source_location loc{__func__, __FILE__, __LINE__};
-        throw logging::exception(loc, "", logging::exception_category::GENERIC);
+        logging::details::throw_error(loc, "", logging::exception_category::GENERIC);
     }
     catch (const logging::exception& e)
     {
@@ -209,7 +209,7 @@ TEST(Exception, categories_and_stack_traces)
         try
         {
             logging::source_location loc{__func__, __FILE__, __LINE__};
-            throw logging::exception(loc, "Test", cat);
+            logging::details::throw_error(loc, "Test", cat);
         }
         catch (const logging::exception& e)
         {
@@ -222,7 +222,8 @@ TEST(Exception, categories_and_stack_traces)
     try
     {
         logging::source_location loc{__func__, __FILE__, __LINE__};
-        throw logging::exception(loc, "Value error test", logging::exception_category::VALUE_ERROR);
+        logging::details::throw_error(
+            loc, "Value error test", logging::exception_category::VALUE_ERROR);
     }
     catch (const logging::exception& e)
     {
@@ -815,5 +816,6 @@ TEST(Exception, typed_throw_and_check_macros)
         EXPECT_EQ(logged.category(), exception_category::VALUE_ERROR);
         // The caller's message only: no "Check failed" and no condition text.
         EXPECT_EQ(logged.msg(), "count must be positive, got -3");
+        EXPECT_STREQ(error.std::invalid_argument::what(), "count must be positive, got -3");
     }
 }

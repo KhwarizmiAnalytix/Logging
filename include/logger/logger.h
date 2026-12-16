@@ -213,13 +213,13 @@ private:
             logging::logger::log(logging::logger_verbosity_enum::VERBOSITY_##verbosity_name,       \
                 __FILE__,                                                                          \
                 __LINE__,                                                                          \
-                logging::strings::format(format_string __VA_OPT__(,) __VA_ARGS__).c_str());        \
+                logging::strings::format(format_string __VA_OPT__(, ) __VA_ARGS__).c_str());       \
         }                                                                                          \
     } while (0)
 
 #ifndef NDEBUG
 #define LOGGING_LOG_DEBUG(verbosity_name, format_string, ...)                                      \
-    LOGGING_LOG(verbosity_name, format_string __VA_OPT__(,) __VA_ARGS__)
+    LOGGING_LOG(verbosity_name, format_string __VA_OPT__(, ) __VA_ARGS__)
 #else
 #define LOGGING_LOG_DEBUG(verbosity_name, format_string, ...)
 #endif
@@ -234,7 +234,7 @@ private:
             logging::logger::log(static_cast<logging::logger_verbosity_enum>(level),               \
                 __FILE__,                                                                          \
                 __LINE__,                                                                          \
-                logging::strings::format(format_string __VA_OPT__(,) __VA_ARGS__).c_str());        \
+                logging::strings::format(format_string __VA_OPT__(, ) __VA_ARGS__).c_str());       \
         }                                                                                          \
     } while (0)
 
@@ -249,7 +249,7 @@ private:
             logging::logger::log(logging::logger_verbosity_enum::VERBOSITY_##verbosity_name,       \
                 __FILE__,                                                                          \
                 __LINE__,                                                                          \
-                logging::strings::format(format_string __VA_OPT__(,) __VA_ARGS__).c_str());        \
+                logging::strings::format(format_string __VA_OPT__(, ) __VA_ARGS__).c_str());       \
         }                                                                                          \
     } while (0)
 
@@ -292,22 +292,22 @@ private:
 
 #define LOGGING_LOG_END_SCOPE(id) logging::logger::end_scope(id)
 
-#define LOGGING_LOG_INFO(format_string, ...)                                                      \
-    LOGGING_LOG(INFO, format_string __VA_OPT__(,) __VA_ARGS__)
+#define LOGGING_LOG_INFO(format_string, ...)                                                       \
+    LOGGING_LOG(INFO, format_string __VA_OPT__(, ) __VA_ARGS__)
 
 #ifndef NDEBUG
-#define LOGGING_LOG_INFO_DEBUG(format_string, ...)                                                \
-    LOGGING_LOG_INFO(format_string __VA_OPT__(,) __VA_ARGS__)
+#define LOGGING_LOG_INFO_DEBUG(format_string, ...)                                                 \
+    LOGGING_LOG_INFO(format_string __VA_OPT__(, ) __VA_ARGS__)
 #else
 #define LOGGING_LOG_INFO_DEBUG(format_string, ...)
 #endif
 
-#define LOGGING_LOG_WARNING(format_string, ...)                                                   \
-    LOGGING_LOG(WARNING, format_string __VA_OPT__(,) __VA_ARGS__)
-#define LOGGING_LOG_ERROR(format_string, ...)                                                     \
-    LOGGING_LOG(ERROR, format_string __VA_OPT__(,) __VA_ARGS__)
-#define LOGGING_LOG_FATAL(format_string, ...)                                                     \
-    LOGGING_LOG(FATAL, format_string __VA_OPT__(,) __VA_ARGS__)
+#define LOGGING_LOG_WARNING(format_string, ...)                                                    \
+    LOGGING_LOG(WARNING, format_string __VA_OPT__(, ) __VA_ARGS__)
+#define LOGGING_LOG_ERROR(format_string, ...)                                                      \
+    LOGGING_LOG(ERROR, format_string __VA_OPT__(, ) __VA_ARGS__)
+#define LOGGING_LOG_FATAL(format_string, ...)                                                      \
+    LOGGING_LOG(FATAL, format_string __VA_OPT__(, ) __VA_ARGS__)
 
 /**
  * Start / stop a log file at the current verbosity cutoff. `file_name` may be
