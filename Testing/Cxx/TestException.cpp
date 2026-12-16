@@ -3,6 +3,7 @@
 
 #include <cstdlib>  // for setenv, unsetenv
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -732,5 +733,87 @@ TEST(Exception, check_fail_advanced)
             const std::string& backtrace(e.backtrace());
             ASSERT_TRUE(backtrace.find(std::to_string(line)) != std::string::npos);
         }
+    }
+}
+
+// Each category is thrown as a logging::exception that is also the standard
+// exception for it, so either catch handler sees the same object.
+TEST(Exception, thrown_types_are_standard_exceptions)
+{
+    logging::set_exception_mode(logging::exception_mode::THROW);
+
+    const auto check = [](exception_category category, auto standard_tag)
+    {
+        using standard = typename decltype(standard_tag)::type;
+        const logging::source_location loc{"func", "file.cpp", 7};
+        try
+        {
+            logging::details::throw_error(loc, "boom", category);
+        }
+        catch (const standard& error)
+        {
+            const auto* logged = dynamic_cast<const logging::exception*>(&error);
+            ASSERT_NE(logged, nullptr);
+            EXPECT_EQ(logged->category(), category);
+            EXPECT_EQ(logged->msg(), "boom");
+            EXPECT_STREQ(error.what(), logged->what());
+            return;
+        }
+        ADD_FAILURE() << "category " << static_cast<int>(category) << " not caught";
+    };
+    struct runtime
+    {
+        using type = std::runtime_error;
+    };
+    struct value
+    {
+        using type = std::invalid_argument;
+    };
+    struct index
+    {
+        using type = std::out_of_range;
+    };
+    struct logic
+    {
+        using type = std::logic_error;
+    };
+    check(exception_category::GENERIC, runtime{});
+    check(exception_category::RUNTIME_ERROR, runtime{});
+    check(exception_category::SYSTEM_ERROR, runtime{});
+    check(exception_category::MEMORY_ERROR, runtime{});
+    check(exception_category::VALUE_ERROR, value{});
+    check(exception_category::TYPE_ERROR, value{});
+    check(exception_category::ENFORCE_FINITE, value{});
+    check(exception_category::INDEX_ERROR, index{});
+    check(exception_category::LOGIC_ERROR, logic{});
+    check(exception_category::NOT_IMPLEMENTED, logic{});
+
+    // One std::exception base, so the generic handlers match too.
+    EXPECT_THROW(LOGGING_THROW("x"), std::exception);
+    EXPECT_THROW(LOGGING_THROW("x"), logging::exception);
+    EXPECT_THROW(LOGGING_CHECK(false), std::runtime_error);
+    EXPECT_THROW(LOGGING_NOT_IMPLEMENTED("x"), std::logic_error);
+}
+
+TEST(Exception, typed_throw_and_check_macros)
+{
+    logging::set_exception_mode(logging::exception_mode::THROW);
+
+    EXPECT_THROW(LOGGING_THROW_VALUE("bad {}", 1), logging::value_error);
+    EXPECT_THROW(LOGGING_THROW_INDEX("index {}", 2), std::out_of_range);
+    EXPECT_THROW(LOGGING_THROW_LOGIC("logic"), std::logic_error);
+    EXPECT_NO_THROW(LOGGING_CHECK_VALUE(true, "unused"));
+
+    try
+    {
+        LOGGING_CHECK_VALUE(1 > 2, "count must be positive, got {}", -3);
+        FAIL() << "LOGGING_CHECK_VALUE should have thrown";
+    }
+    catch (const std::invalid_argument& error)
+    {
+        const auto& logged = dynamic_cast<const logging::exception&>(error);
+        EXPECT_EQ(logged.category(), exception_category::VALUE_ERROR);
+        // The caller's message only: no "Check failed" and no condition text.
+        EXPECT_EQ(logged.msg(), "count must be positive, got -3");
     }
 }

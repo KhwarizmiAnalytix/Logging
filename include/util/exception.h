@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <exception>    // for exception
 #include <memory>       // for shared_ptr
+#include <stdexcept>    // for the standard bases of the thrown types
 #include <string>       // for string
 #include <string_view>  // for string_view
 #include <vector>       // for vector
@@ -114,8 +115,15 @@ enum class exception_category : int
  *
  * **Naming**: Uses lowercase 'exception' following standard C++ conventions.
  * Type alias 'Error' provided for backward compatibility.
+ *
+ * **Standard exceptions**: this class is the base every Logging error shares,
+ * but it does not derive from std::exception itself. Logging throws one of
+ * runtime_error, value_error, index_error or logic_error (see below): each is
+ * both a logging::exception and the standard exception for its category, so
+ * callers can catch either. A thrown type with two std::exception bases could
+ * not be caught as std::exception, which is why the base is left to them.
  */
-class LOGGING_VISIBILITY exception : public std::exception
+class LOGGING_VISIBILITY exception
 {
     // The actual error message.
     std::string msg_;
@@ -153,7 +161,7 @@ class LOGGING_VISIBILITY exception : public std::exception
 
 public:
     // Virtual destructor
-    LOGGING_API ~exception() override;
+    LOGGING_API virtual ~exception();
 
     // logging-style exception constructor.
     // NB: the implementation of this is actually in exception.cpp
@@ -204,7 +212,7 @@ public:
     /// Returns the complete error message, including the source location.
     /// The returned pointer is invalidated if you call add_context() on
     /// this object.
-    LOGGING_API const char* what() const noexcept override;
+    LOGGING_API virtual const char* what() const noexcept;
 
     /// Get caller pointer (for debugging)
     /// @note Inline for performance - frequently accessed in hot paths
@@ -227,6 +235,47 @@ private:
     void        refresh_what();
     std::string compute_what(bool include_backtrace) const;
 };
+
+// ============================================================================
+// Thrown Types
+// ============================================================================
+//
+// What Logging throws: a logging::exception that is also the standard exception
+// for its category, so code that only knows the standard types (other
+// libraries, language bindings) handles it without a translation layer.
+//
+//   type          standard base           categories
+//   runtime_error std::runtime_error      GENERIC, RUNTIME_ERROR, SYSTEM_ERROR,
+//                                         MEMORY_ERROR
+//   value_error   std::invalid_argument   VALUE_ERROR, TYPE_ERROR, ENFORCE_FINITE
+//   index_error   std::out_of_range       INDEX_ERROR
+//   logic_error   std::logic_error        LOGIC_ERROR, NOT_IMPLEMENTED
+//
+// what() is logging::exception::what() from either base.
+
+#define LOGGING_DECLARE_THROWN_TYPE(name, standard_base)                                           \
+    class LOGGING_VISIBILITY name final : public logging::exception, public standard_base          \
+    {                                                                                              \
+    public:                                                                                        \
+        LOGGING_API name(                                                                          \
+            source_location source_location, std::string msg, exception_category category);        \
+        LOGGING_API ~name() override;                                                              \
+        LOGGING_API const char* what() const noexcept override;                                    \
+    }
+
+LOGGING_DECLARE_THROWN_TYPE(runtime_error, std::runtime_error);
+LOGGING_DECLARE_THROWN_TYPE(value_error, std::invalid_argument);
+LOGGING_DECLARE_THROWN_TYPE(index_error, std::out_of_range);
+LOGGING_DECLARE_THROWN_TYPE(logic_error, std::logic_error);
+
+#undef LOGGING_DECLARE_THROWN_TYPE
+
+namespace details
+{
+/// Throw the type that @p category maps to (see the table above).
+[[noreturn]] LOGGING_API void throw_error(
+    source_location source_location, std::string msg, exception_category category);
+}  // namespace details
 
 }  // namespace logging
 
@@ -251,7 +300,7 @@ private:
         loc.line     = static_cast<int>(__LINE__);                                                 \
         if (logging::get_exception_mode() == logging::exception_mode::THROW)                       \
         {                                                                                          \
-            throw logging::exception(loc, msg, logging::exception_category::error_cat);            \
+            logging::details::throw_error(loc, msg, logging::exception_category::error_cat);       \
         }                                                                                          \
         LOGGING_LOG_FATAL("Fatal error ({}): {}", #error_cat, msg);                                \
         std::abort();                                                                              \
@@ -272,7 +321,27 @@ private:
  * ```
  */
 #define LOGGING_THROW(format_str, ...)                                                             \
-    LOGGING_THROW_IMPL(GENERIC, logging::strings::format(format_str, ##__VA_ARGS__))
+    LOGGING_THROW_IMPL(GENERIC, logging::strings::format(format_str __VA_OPT__(,) __VA_ARGS__))
+
+/**
+ * @brief Throw logging::value_error (a std::invalid_argument) for a rejected
+ * value, with an fmt-style message.
+ *
+ * **Example**:
+ * ```cpp
+ * LOGGING_THROW_VALUE("Invalid tenor unit '{}'", unit);
+ * ```
+ */
+#define LOGGING_THROW_VALUE(format_str, ...)                                                       \
+    LOGGING_THROW_IMPL(VALUE_ERROR, logging::strings::format(format_str __VA_OPT__(,) __VA_ARGS__))
+
+/// @brief Throw logging::index_error (a std::out_of_range), fmt-style message.
+#define LOGGING_THROW_INDEX(format_str, ...)                                                       \
+    LOGGING_THROW_IMPL(INDEX_ERROR, logging::strings::format(format_str __VA_OPT__(,) __VA_ARGS__))
+
+/// @brief Throw logging::logic_error (a std::logic_error), fmt-style message.
+#define LOGGING_THROW_LOGIC(format_str, ...)                                                       \
+    LOGGING_THROW_IMPL(LOGIC_ERROR, logging::strings::format(format_str __VA_OPT__(,) __VA_ARGS__))
 
 // ============================================================================
 // Exception Check Macros
@@ -327,8 +396,29 @@ inline std::string format_check_msg(const char* cond_str)
     {                                                                                              \
         if LOGGING_UNLIKELY (!(cond))                                                              \
         {                                                                                          \
-            std::string msg = logging::details::format_check_msg(#cond, ##__VA_ARGS__);            \
+            std::string msg = logging::details::format_check_msg(#cond __VA_OPT__(,) __VA_ARGS__); \
             LOGGING_THROW("{}", msg);                                                              \
+        }                                                                                          \
+    } while (0)
+
+/**
+ * @brief Throw logging::value_error if a caller-supplied value is rejected.
+ *
+ * Unlike LOGGING_CHECK, the message is only the formatted text, without the
+ * condition: it is meant for the caller (as PyTorch's TORCH_CHECK_VALUE), and
+ * language bindings show it as is. A message is required.
+ *
+ * **Example**:
+ * ```cpp
+ * LOGGING_CHECK_VALUE(count > 0, "count must be positive, got {}", count);
+ * ```
+ */
+#define LOGGING_CHECK_VALUE(cond, format_str, ...)                                                 \
+    do                                                                                             \
+    {                                                                                              \
+        if LOGGING_UNLIKELY (!(cond))                                                              \
+        {                                                                                          \
+            LOGGING_THROW_VALUE(format_str __VA_OPT__(,) __VA_ARGS__);                             \
         }                                                                                          \
     } while (0)
 
@@ -357,7 +447,7 @@ inline std::string format_check_msg(const char* cond_str)
 #if defined(__CUDACC__) || defined(__HIPCC__)
 #define LOGGING_CHECK_IF_NOT_ON_CUDA(cond, ...)
 #else
-#define LOGGING_CHECK_IF_NOT_ON_CUDA(cond, ...) LOGGING_CHECK(cond, ##__VA_ARGS__)
+#define LOGGING_CHECK_IF_NOT_ON_CUDA(cond, ...) LOGGING_CHECK(cond __VA_OPT__(,) __VA_ARGS__)
 #endif
 
 #define LOGGING_CHECK_ALL_POSITIVE(V)                                                              \
@@ -403,7 +493,8 @@ inline std::string format_check_msg(const char* cond_str)
  * ```
  */
 #define LOGGING_NOT_IMPLEMENTED(format_str, ...)                                                   \
-    LOGGING_THROW_IMPL(NOT_IMPLEMENTED, logging::strings::format(format_str, ##__VA_ARGS__))
+    LOGGING_THROW_IMPL(NOT_IMPLEMENTED,                                                           \
+        logging::strings::format(format_str __VA_OPT__(,) __VA_ARGS__))
 
 /**
  * @brief Debug-only version of LOGGING_CHECK
@@ -426,7 +517,7 @@ inline std::string format_check_msg(const char* cond_str)
 #define LOGGING_CHECK_DEBUG(condition, ...)                                                        \
     do                                                                                             \
     {                                                                                              \
-        LOGGING_CHECK(condition, ##__VA_ARGS__);                                                   \
+        LOGGING_CHECK(condition __VA_OPT__(,) __VA_ARGS__);                                        \
     } while (0)
 #endif
 
@@ -446,7 +537,7 @@ inline std::string format_check_msg(const char* cond_str)
 #define LOGGING_CHECK_DEBUG_IF_NOT_ON_CUDA(condition, ...)
 #else
 #define LOGGING_CHECK_DEBUG_IF_NOT_ON_CUDA(condition, ...)                                         \
-    LOGGING_CHECK_DEBUG(condition, ##__VA_ARGS__)
+    LOGGING_CHECK_DEBUG(condition __VA_OPT__(,) __VA_ARGS__)
 #endif
 
 #define LOGGING_WARN_ONCE(msg)                                                                     \

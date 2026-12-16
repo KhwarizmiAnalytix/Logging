@@ -114,6 +114,26 @@ void init_exception_mode_from_env() noexcept
 // Explicitly define the virtual destructor to ensure the vtable is generated
 exception::~exception() = default;
 
+// Out of line, so each thrown type has one exported type_info that every
+// library catching it matches.
+#define LOGGING_DEFINE_THROWN_TYPE(name, standard_base)                                            \
+    name::name(source_location source_location, std::string msg, exception_category category)      \
+        : logging::exception(source_location, msg, category), standard_base(msg)                   \
+    {                                                                                              \
+    }                                                                                              \
+    name::~name() = default;                                                                       \
+    const char* name::what() const noexcept                                                        \
+    {                                                                                              \
+        return logging::exception::what();                                                         \
+    }
+
+LOGGING_DEFINE_THROWN_TYPE(runtime_error, std::runtime_error)
+LOGGING_DEFINE_THROWN_TYPE(value_error, std::invalid_argument)
+LOGGING_DEFINE_THROWN_TYPE(index_error, std::out_of_range)
+LOGGING_DEFINE_THROWN_TYPE(logic_error, std::logic_error)
+
+#undef LOGGING_DEFINE_THROWN_TYPE
+
 //-----------------------------------------------------------------------------
 exception::exception(
     std::string msg, std::string backtrace, const void* caller, exception_category category)
@@ -229,12 +249,35 @@ void exception::add_context(std::string msg)
 //-----------------------------------------------------------------------------
 namespace details
 {
+void throw_error(source_location source_location, std::string msg, exception_category category)
+{
+    switch (category)
+    {
+    case exception_category::VALUE_ERROR:
+    case exception_category::TYPE_ERROR:
+    case exception_category::ENFORCE_FINITE:
+        throw value_error(source_location, std::move(msg), category);
+    case exception_category::INDEX_ERROR:
+        throw index_error(source_location, std::move(msg), category);
+    case exception_category::LOGIC_ERROR:
+    case exception_category::NOT_IMPLEMENTED:
+        throw logic_error(source_location, std::move(msg), category);
+    case exception_category::GENERIC:
+    case exception_category::RUNTIME_ERROR:
+    case exception_category::SYSTEM_ERROR:
+    case exception_category::MEMORY_ERROR:
+        break;
+    }
+    throw runtime_error(source_location, std::move(msg), category);
+}
+
+//-----------------------------------------------------------------------------
 void check_fail(const char* func, const char* file, int line, const std::string& msg)
 {
     logging::source_location loc{func, file, line};
     if (logging::get_exception_mode() == logging::exception_mode::THROW)
     {
-        throw logging::exception(loc, msg, logging::exception_category::GENERIC);
+        throw_error(loc, msg, logging::exception_category::GENERIC);
     }
     LOGGING_LOG_FATAL("Check failed: {}", msg);
     std::abort();

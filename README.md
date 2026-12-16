@@ -70,8 +70,18 @@ backend startup behavior and optional signal installation.
 | `LOGGING_LOG_SCOPE_FUNCTION(INFO)` | Function scope entry/exit using RAII |
 | `LOGGING_LOG_START_SCOPE(INFO, "id")`, `LOGGING_LOG_END_SCOPE("id")` | Manual named scopes |
 | `LOGGING_LOG_FATAL(...)` | Aborts if dispatched; currently suppressed by an OFF macro cutoff |
-| `LOGGING_THROW("message {}", value)` | Throws `logging::exception` or logs and aborts, depending on exception mode |
+| `LOGGING_THROW("message {}", value)` | Throws `logging::runtime_error` or logs and aborts, depending on exception mode |
 | `LOGGING_CHECK(condition, ...)` | Uses the same throw/abort policy when the condition fails |
+| `LOGGING_THROW_VALUE`, `LOGGING_THROW_INDEX`, `LOGGING_THROW_LOGIC` | Throw `logging::value_error`, `logging::index_error` or `logging::logic_error` with the same policy |
+| `LOGGING_CHECK_VALUE(condition, "message {}", value)` | Throws `logging::value_error` with the message only, for values a caller supplied |
+
+Every thrown type is a `logging::exception` and also the standard exception
+for its category: `runtime_error` is a `std::runtime_error`, `value_error` a
+`std::invalid_argument`, `index_error` a `std::out_of_range` and
+`logic_error` a `std::logic_error`. Callers, other libraries and language
+bindings can catch either. `category()` keeps the finer category.
+`logging::exception` itself does not derive from `std::exception`, so a
+thrown object has a single `std::exception` base.
 
 The numeric levels are FATAL (-3), ERROR (-2), WARNING (-1), INFO (0), and
 TRACE/MAX (9), plus OFF (-9) and INVALID (-10) control values. Lower values
