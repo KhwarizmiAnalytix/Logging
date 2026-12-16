@@ -80,3 +80,12 @@ message("  Icecc               : ${LOGGING}_ENABLE_ICECC}")
 ```
 
 This ensures all colons in configuration output form a vertical line for readability.
+
+## Test layout
+
+- `Testing/` is the single folder for all tests: no `tests/`, `test/` or `bindings/tests/`
+  anywhere else.
+- One subfolder per kind of test: `Testing/Cxx` (C++), `Testing/Python`, `Testing/Java`,
+  `Testing/Excel`. Support folders stay beside them (`Bazel`, `CMake`).
+- New tests go into the matching subfolder. Tests found elsewhere are moved there, together
+  with every path that names them (CMake, Bazel, pytest, lint, CI, scripts and docs).
